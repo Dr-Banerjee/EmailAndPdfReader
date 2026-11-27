@@ -3,6 +3,7 @@ namespace EmailAndPdfReaderInfrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using EmailAndPdfReaderInfrastructure.DbContext;
+using EmailAndPdfReaderInfrastructure.Mail;
 using EmailAndPdfReaderApplication.Abstractions.IUnitOfWork;
 using EmailAndPdfReaderInfrastructure.UnitOfWorkImplementation;
 public static class DependencyInjection
@@ -14,6 +15,8 @@ public static class DependencyInjection
     {
         services.AddSingleton<EmailAndPdfReaderDbContext>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.Configure<MailboxCheckOptions>(configuration.GetSection(MailboxCheckOptions.SectionName));
+        services.AddHostedService<MailboxPoller>();
         return services;
     }
 }
