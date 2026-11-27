@@ -1,0 +1,19 @@
+namespace EmailAndPdfReaderInfrastructure;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using EmailAndPdfReaderInfrastructure.DbContext;
+using EmailAndPdfReaderApplication.Abstractions.IUnitOfWork;
+using EmailAndPdfReaderInfrastructure.UnitOfWorkImplementation;
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
+    {
+        services.AddSingleton<EmailAndPdfReaderDbContext>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        return services;
+    }
+}
