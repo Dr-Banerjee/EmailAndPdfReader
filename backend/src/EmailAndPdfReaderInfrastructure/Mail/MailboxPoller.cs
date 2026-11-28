@@ -87,6 +87,7 @@ public sealed class MailboxPoller : BackgroundService
     {
         using var unitOfWork = (UnitOfWork)_unitOfWorkFactory.CreateUnitOfWork();
         var repository = (IEmailRepository)unitOfWork.ResolveRepository("EmailRepository");
+        var outboxRepository = (IOutboxRepository)unitOfWork.ResolveRepository("OutboxRepository");
         var mailboxId = await repository.EnsureMailboxAsync(
             mailboxAddress,
             unitOfWork.Connection,
@@ -97,11 +98,24 @@ public sealed class MailboxPoller : BackgroundService
         foreach (var message in messages)
         {
             message.MailboxId = mailboxId;
-            await repository.InsertAsync(
+            var inserted = await repository.InsertAsync(
                 message,
                 unitOfWork.Connection,
                 unitOfWork.Transaction,
                 cancellationToken);
+            if (inserted)
+            {
+                await outboxRepository.InsertAsync(
+                    new OutboxMessage
+                    {
+                        Id = Guid.NewGuid(),
+                        EmailMessageId = message.Id,
+                        CreatedAt = DateTimeOffset.UtcNow
+                    },
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction,
+                    cancellationToken);
+            }
         }
 
         unitOfWork.Commit();

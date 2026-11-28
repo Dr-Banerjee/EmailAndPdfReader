@@ -27,5 +27,22 @@ services:
 
     restart: unless-stopped
 
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    container_name: EmailAndPdfReader-rabbitmq
+    # RabbitMQ stores data under a path named after the hostname, so it must stay fixed for the volume to be reused.
+    hostname: rabbitmq
+    # Applied only on the first start with an empty rabbitmq_data volume. Changing .env later does not change the broker user.
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RabbitMq__Username}
+      RABBITMQ_DEFAULT_PASS: ${RabbitMq__Password}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  rabbitmq_data:

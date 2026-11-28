@@ -31,6 +31,11 @@ public class UnitOfWork : IUnitOfWork
             return new EmailRepository();
         }
 
+        if (repositoryName == "OutboxRepository")
+        {
+            return new OutboxRepository();
+        }
+
         throw new ArgumentException($"Unknown repository '{repositoryName}'.", nameof(repositoryName));
     }
     public void Commit()

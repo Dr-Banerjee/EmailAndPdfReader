@@ -11,7 +11,7 @@ public interface IEmailRepository : IRepository
         IDbTransaction transaction,
         CancellationToken cancellationToken);
 
-    Task InsertAsync(
+    Task<bool> InsertAsync(
         EmailMessage message,
         IDbConnection connection,
         IDbTransaction transaction,

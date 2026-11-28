@@ -36,7 +36,7 @@ public class EmailRepository : IEmailRepository
             cancellationToken: cancellationToken));
     }
 
-    public async Task InsertAsync(
+    public async Task<bool> InsertAsync(
         EmailMessage message,
         IDbConnection connection,
         IDbTransaction transaction,
@@ -59,7 +59,8 @@ public class EmailRepository : IEmailRepository
             transaction,
             cancellationToken: cancellationToken);
 
-        await connection.ExecuteAsync(command);
+        var inserted = await connection.ExecuteAsync(command);
+        return inserted == 1;
     }
 
     public async Task<IReadOnlyList<Mailbox>> GetAllMailboxesAsync(
