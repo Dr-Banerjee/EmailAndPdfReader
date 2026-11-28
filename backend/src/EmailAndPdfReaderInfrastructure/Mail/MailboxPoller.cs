@@ -1,5 +1,6 @@
 namespace EmailAndPdfReaderInfrastructure.Mail;
 
+using EmailAndPdfReaderDomain.Models;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Search;
@@ -52,9 +53,17 @@ public sealed class MailboxPoller : BackgroundService
 
         try
         {
-            var arrived = await CountArrivalsAsync(host, options.Port, username, password, windowStart, cancellationToken);
+            var messages = await FetchNewMessagesAsync(host, options.Port, username, password, windowStart, cancellationToken);
             _deliveredAfter = windowEnd;
-            _logger.LogInformation("Mailbox check found {Count} new messages.", arrived);
+            _logger.LogInformation("Mailbox check found {Count} new messages.", messages.Count);
+            foreach (var message in messages)
+            {
+                // Temporary: logs ExternalId and Subject for this check. Remove this log once messages are persisted.
+                _logger.LogInformation(
+                    "Mailbox message {ExternalId} subject: {Subject}",
+                    message.ExternalId,
+                    message.Subject);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -66,7 +75,7 @@ public sealed class MailboxPoller : BackgroundService
         }
     }
 
-    private static async Task<int> CountArrivalsAsync(
+    private static async Task<IReadOnlyList<EmailMessage>> FetchNewMessagesAsync(
         string host,
         int port,
         string username,
@@ -88,15 +97,27 @@ public sealed class MailboxPoller : BackgroundService
 
             if (uids.Count == 0)
             {
-                return 0;
+                return [];
             }
 
             var summaries = await client.Inbox.FetchAsync(
                 uids,
-                MessageSummaryItems.InternalDate,
+                MessageSummaryItems.UniqueId | MessageSummaryItems.InternalDate,
                 cancellationToken);
 
-            return summaries.Count(summary => summary.InternalDate > deliveredAfter);
+            var messages = new List<EmailMessage>();
+            foreach (var summary in summaries.OrderBy(summary => summary.InternalDate))
+            {
+                if (summary.InternalDate is not DateTimeOffset receivedAt || receivedAt <= deliveredAfter)
+                {
+                    continue;
+                }
+
+                var mime = await client.Inbox.GetMessageAsync(summary.UniqueId, cancellationToken);
+                messages.Add(EmailMessageMapper.Map(mime, summary.UniqueId, receivedAt));
+            }
+
+            return messages;
         }
         finally
         {
