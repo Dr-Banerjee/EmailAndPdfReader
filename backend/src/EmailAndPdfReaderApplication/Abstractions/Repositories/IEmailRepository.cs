@@ -5,6 +5,12 @@ using EmailAndPdfReaderDomain.Models;
 
 public interface IEmailRepository : IRepository
 {
+    Task<Guid> EnsureMailboxAsync(
+        string address,
+        IDbConnection connection,
+        IDbTransaction transaction,
+        CancellationToken cancellationToken);
+
     Task InsertAsync(
         EmailMessage message,
         IDbConnection connection,

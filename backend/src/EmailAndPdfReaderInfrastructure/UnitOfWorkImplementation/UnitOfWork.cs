@@ -10,7 +10,12 @@ public class UnitOfWork : IUnitOfWork
 {
     private readonly IDbConnection _connection;
     private readonly IDbTransaction _transaction;
+    private bool _transactionDisposed;
     private bool _disposed;
+
+    public IDbConnection Connection => _connection;
+
+    public IDbTransaction Transaction => _transaction;
 
     public UnitOfWork(EmailAndPdfReaderDbContext dbContext)
     {
@@ -41,21 +46,28 @@ public class UnitOfWork : IUnitOfWork
         }
         finally
         {
-            _transaction.Dispose();
+            DisposeTransaction();
         }
     }
 
     public void Rollback()
     {
         _transaction.Rollback();
-        _transaction.Dispose();
+        DisposeTransaction();
     }
 
     public void Dispose()
     {
         if (_disposed) return;
-        _transaction.Dispose();
+        DisposeTransaction();
         _connection.Dispose();
         _disposed = true;
+    }
+
+    private void DisposeTransaction()
+    {
+        if (_transactionDisposed) return;
+        _transaction.Dispose();
+        _transactionDisposed = true;
     }
 }

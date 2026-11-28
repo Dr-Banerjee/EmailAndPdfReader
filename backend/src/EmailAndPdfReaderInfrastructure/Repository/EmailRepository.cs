@@ -7,6 +7,35 @@ using EmailAndPdfReaderDomain.Models;
 
 public class EmailRepository : IEmailRepository
 {
+    public async Task<Guid> EnsureMailboxAsync(
+        string address,
+        IDbConnection connection,
+        IDbTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        const string insertSql = """
+            INSERT INTO emails."mailbox" ("id", "address", "lastReadAt")
+            VALUES (@Id, @Address, NULL)
+            ON CONFLICT ("address") DO NOTHING;
+            """;
+        const string selectSql = """
+            SELECT "id" FROM emails."mailbox" WHERE "address" = @Address;
+            """;
+
+        var mailbox = new { Id = Guid.NewGuid(), Address = address };
+        await connection.ExecuteAsync(new CommandDefinition(
+            insertSql,
+            mailbox,
+            transaction,
+            cancellationToken: cancellationToken));
+
+        return await connection.QuerySingleAsync<Guid>(new CommandDefinition(
+            selectSql,
+            mailbox,
+            transaction,
+            cancellationToken: cancellationToken));
+    }
+
     public async Task InsertAsync(
         EmailMessage message,
         IDbConnection connection,

@@ -14,7 +14,7 @@ public static class DependencyInjection
     )
     {
         services.AddSingleton<EmailAndPdfReaderDbContext>();
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IUnitOfWorkFactory, UnitOfWorkFactory>();
         services.Configure<MailboxCheckOptions>(configuration.GetSection(MailboxCheckOptions.SectionName));
         services.AddHostedService<MailboxPoller>();
         return services;
