@@ -1,9 +1,9 @@
 using DbUp;
 using System.Reflection;
 
-var connectionString = Environment.GetEnvironmentVariable("Default")
+var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Default")
     ?? throw new InvalidOperationException(
-        "Database connection string is missing.");
+        "Database connection string is missing. Set ConnectionStrings__Default.");
 
 var upgrader = DeployChanges.To
     .PostgresqlDatabase(connectionString)

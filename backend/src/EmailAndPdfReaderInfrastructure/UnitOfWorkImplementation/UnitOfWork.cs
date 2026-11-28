@@ -2,7 +2,7 @@ namespace EmailAndPdfReaderInfrastructure.UnitOfWorkImplementation;
 
 using EmailAndPdfReaderInfrastructure.DbContext;
 using EmailAndPdfReaderApplication.Abstractions.IUnitOfWork;
-using EmailAndPdfReaderApplication.Abstractions.IRepository;
+using EmailAndPdfReaderApplication.Abstractions.Repositories;
 using EmailAndPdfReaderInfrastructure.Repository;
 using System.Data;
 
@@ -21,7 +21,12 @@ public class UnitOfWork : IUnitOfWork
 
     public IRepository ResolveRepository(string repositoryName)
     {
-        return new Repository();
+        if (repositoryName == "EmailRepository")
+        {
+            return new EmailRepository();
+        }
+
+        throw new ArgumentException($"Unknown repository '{repositoryName}'.", nameof(repositoryName));
     }
     public void Commit()
     {
