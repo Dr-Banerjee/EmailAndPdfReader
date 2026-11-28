@@ -93,6 +93,7 @@ public sealed class MailboxPoller : BackgroundService
             unitOfWork.Transaction,
             cancellationToken);
 
+        // One INSERT per message. Replace with a single multi-row INSERT when a check can contain a large batch.
         foreach (var message in messages)
         {
             message.MailboxId = mailboxId;
@@ -137,6 +138,7 @@ public sealed class MailboxPoller : BackgroundService
                 cancellationToken);
 
             var messages = new List<EmailMessage>();
+            // One GetMessageAsync per message. Download the bodies in the FetchAsync above when a check can contain a large batch.
             foreach (var summary in summaries.OrderBy(summary => summary.InternalDate))
             {
                 if (summary.InternalDate is not DateTimeOffset receivedAt || receivedAt <= deliveredAfter)

@@ -14,6 +14,7 @@ public sealed class GetAllEmailMessagesQueryHandler : IQueryHandler<GetAllEmailM
         _unitOfWorkFactory = unitOfWorkFactory;
     }
 
+    // Returns every message, including bodyText. Add a page size before this list grows.
     public async Task<IReadOnlyList<EmailMessage>> Handle(
         GetAllEmailMessagesQuery request,
         CancellationToken cancellationToken)

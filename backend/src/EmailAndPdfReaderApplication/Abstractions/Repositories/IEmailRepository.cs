@@ -21,7 +21,18 @@ public interface IEmailRepository : IRepository
         IDbConnection connection,
         CancellationToken cancellationToken);
 
+    // Returns every message, including bodyText. Add a page size before this list grows.
     Task<IReadOnlyList<EmailMessage>> GetAllEmailMessagesAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken);
+
+    // Returns every summary. Add a page size before this list grows.
+    Task<IReadOnlyList<EmailReading>> GetAllEmailReadingsAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken);
+
+    Task<EmailReading?> GetEmailReadingByEmailMessageIdAsync(
+        Guid emailMessageId,
         IDbConnection connection,
         CancellationToken cancellationToken);
 }

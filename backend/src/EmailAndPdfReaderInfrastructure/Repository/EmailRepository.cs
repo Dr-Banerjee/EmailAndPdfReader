@@ -83,6 +83,7 @@ public class EmailRepository : IEmailRepository
         IDbConnection connection,
         CancellationToken cancellationToken)
     {
+        // Returns every message, including bodyText, ordered by receivedAt. Add LIMIT before this list grows.
         const string sql = """
             SELECT "id", "mailboxId", "externalId", "subject",
                    "fromAddress", "fromName", "receivedAt", "bodyText"
@@ -95,5 +96,40 @@ public class EmailRepository : IEmailRepository
             cancellationToken: cancellationToken));
 
         return rows.ToList();
+    }
+
+    public async Task<IReadOnlyList<EmailReading>> GetAllEmailReadingsAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken)
+    {
+        // Returns every summary, ordered by readAt. Add LIMIT before this list grows.
+        const string sql = """
+            SELECT "id", "emailMessageId", "summary", "modelName", "readAt"
+            FROM emails."emailReading"
+            ORDER BY "readAt" DESC;
+            """;
+
+        var rows = await connection.QueryAsync<EmailReading>(new CommandDefinition(
+            sql,
+            cancellationToken: cancellationToken));
+
+        return rows.ToList();
+    }
+
+    public async Task<EmailReading?> GetEmailReadingByEmailMessageIdAsync(
+        Guid emailMessageId,
+        IDbConnection connection,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT "id", "emailMessageId", "summary", "modelName", "readAt"
+            FROM emails."emailReading"
+            WHERE "emailMessageId" = @EmailMessageId;
+            """;
+
+        return await connection.QuerySingleOrDefaultAsync<EmailReading>(new CommandDefinition(
+            sql,
+            new { EmailMessageId = emailMessageId },
+            cancellationToken: cancellationToken));
     }
 }
