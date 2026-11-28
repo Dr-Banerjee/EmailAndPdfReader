@@ -16,4 +16,12 @@ public interface IEmailRepository : IRepository
         IDbConnection connection,
         IDbTransaction transaction,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Mailbox>> GetAllMailboxesAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<EmailMessage>> GetAllEmailMessagesAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken);
 }

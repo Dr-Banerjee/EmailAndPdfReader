@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/EmailAndPdfReaderApi/EmailAndPdfReaderApi.csproj" />
     <Project Path="src/EmailAndPdfReaderApplication/EmailAndPdfReaderApplication.csproj" />
     <Project Path="src/EmailAndPdfReaderDomain/EmailAndPdfReaderDomain.csproj" />
     <Project Path="src/EmailAndPdfReaderInfrastructure/EmailAndPdfReaderInfrastructure.csproj" />

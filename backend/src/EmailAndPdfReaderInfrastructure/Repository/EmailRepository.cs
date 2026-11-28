@@ -61,4 +61,39 @@ public class EmailRepository : IEmailRepository
 
         await connection.ExecuteAsync(command);
     }
+
+    public async Task<IReadOnlyList<Mailbox>> GetAllMailboxesAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT "id", "address", "lastReadAt"
+            FROM emails."mailbox"
+            ORDER BY "address";
+            """;
+
+        var rows = await connection.QueryAsync<Mailbox>(new CommandDefinition(
+            sql,
+            cancellationToken: cancellationToken));
+
+        return rows.ToList();
+    }
+
+    public async Task<IReadOnlyList<EmailMessage>> GetAllEmailMessagesAsync(
+        IDbConnection connection,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT "id", "mailboxId", "externalId", "subject",
+                   "fromAddress", "fromName", "receivedAt", "bodyText"
+            FROM emails."emailMessage"
+            ORDER BY "receivedAt" DESC;
+            """;
+
+        var rows = await connection.QueryAsync<EmailMessage>(new CommandDefinition(
+            sql,
+            cancellationToken: cancellationToken));
+
+        return rows.ToList();
+    }
 }
