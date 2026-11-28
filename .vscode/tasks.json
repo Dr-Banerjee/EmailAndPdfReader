@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "$envFile = '${workspaceFolder}/.env'; Get-Content $envFile | Where-Object { $_ -match '^\\s*[^#][^=]*=' } | ForEach-Object { $parts = $_ -split '=', 2; [Environment]::SetEnvironmentVariable($parts[0].Trim(), $parts[1].Trim().Trim('\"').Trim(\"'\"), 'Process') }; dotnet build '${workspaceFolder}/backend/src/EmailAndPdfReaderApi/EmailAndPdfReaderApi.csproj'"
+      ],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
