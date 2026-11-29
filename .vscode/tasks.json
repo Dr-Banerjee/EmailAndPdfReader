@@ -11,6 +11,21 @@
         "$envFile = '${workspaceFolder}/.env'; Get-Content $envFile | Where-Object { $_ -match '^\\s*[^#][^=]*=' } | ForEach-Object { $parts = $_ -split '=', 2; [Environment]::SetEnvironmentVariable($parts[0].Trim(), $parts[1].Trim().Trim('\"').Trim(\"'\"), 'Process') }; dotnet build '${workspaceFolder}/backend/src/EmailAndPdfReaderApi/EmailAndPdfReaderApi.csproj'"
       ],
       "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "migrate",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "$envFile = '${workspaceFolder}/.env'; Get-Content $envFile | Where-Object { $_ -match '^\\s*[^#][^=]*=' } | ForEach-Object { $parts = $_ -split '=', 2; [Environment]::SetEnvironmentVariable($parts[0].Trim(), $parts[1].Trim().Trim('\"').Trim(\"'\"), 'Process') }; dotnet run --project '${workspaceFolder}/backend/src/EmailAndPdfReaderMigrations/EmailAndPdfReaderMigrations.csproj'"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": "$msCompile"
     }
   ]
 }

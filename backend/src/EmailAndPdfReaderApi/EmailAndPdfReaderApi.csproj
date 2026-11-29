@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EmailAndPdfReaderInfrastructure\EmailAndPdfReaderInfrastructure.csproj" />
+    <ProjectReference Include="..\EmailAndPdfReaderApplication\EmailAndPdfReaderApplication.csproj" />
   </ItemGroup>
 
 </Project>

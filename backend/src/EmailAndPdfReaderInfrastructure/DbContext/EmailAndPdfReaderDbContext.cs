@@ -1,7 +1,7 @@
 namespace EmailAndPdfReaderInfrastructure.DbContext;
 using System.Data;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 
 public class EmailAndPdfReaderDbContext {
     private readonly string _connectionString;
@@ -11,6 +11,6 @@ public class EmailAndPdfReaderDbContext {
             _connectionString = config.GetConnectionString("Default")!;
         }
 
-    public IDbConnection CreateConnection() => new SqlConnection(_connectionString);
+    public IDbConnection CreateConnection() => new NpgsqlConnection(_connectionString);
     
 }

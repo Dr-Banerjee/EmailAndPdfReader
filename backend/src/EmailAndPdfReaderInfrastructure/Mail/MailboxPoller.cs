@@ -1,6 +1,9 @@
 namespace EmailAndPdfReaderInfrastructure.Mail;
 
+using EmailAndPdfReaderApplication.Abstractions.IUnitOfWork;
+using EmailAndPdfReaderApplication.Abstractions.Repositories;
 using EmailAndPdfReaderDomain.Models;
+using EmailAndPdfReaderInfrastructure.UnitOfWorkImplementation;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Search;
@@ -15,12 +18,17 @@ public sealed class MailboxPoller : BackgroundService
 
     private readonly IOptions<MailboxCheckOptions> _options;
     private readonly ILogger<MailboxPoller> _logger;
+    private readonly IUnitOfWorkFactory _unitOfWorkFactory;
     private DateTimeOffset _deliveredAfter;
 
-    public MailboxPoller(IOptions<MailboxCheckOptions> options, ILogger<MailboxPoller> logger)
+    public MailboxPoller(
+        IOptions<MailboxCheckOptions> options,
+        ILogger<MailboxPoller> logger,
+        IUnitOfWorkFactory unitOfWorkFactory)
     {
         _options = options;
         _logger = logger;
+        _unitOfWorkFactory = unitOfWorkFactory;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -54,16 +62,13 @@ public sealed class MailboxPoller : BackgroundService
         try
         {
             var messages = await FetchNewMessagesAsync(host, options.Port, username, password, windowStart, cancellationToken);
+            if (messages.Count > 0)
+            {
+                await SaveAsync(username, messages, cancellationToken);
+            }
+
             _deliveredAfter = windowEnd;
             _logger.LogInformation("Mailbox check found {Count} new messages.", messages.Count);
-            foreach (var message in messages)
-            {
-                // Temporary: logs ExternalId and Subject for this check. Remove this log once messages are persisted.
-                _logger.LogInformation(
-                    "Mailbox message {ExternalId} subject: {Subject}",
-                    message.ExternalId,
-                    message.Subject);
-            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -73,6 +78,47 @@ public sealed class MailboxPoller : BackgroundService
         {
             _logger.LogError(exception, "Mailbox check failed.");
         }
+    }
+
+    private async Task SaveAsync(
+        string mailboxAddress,
+        IReadOnlyList<EmailMessage> messages,
+        CancellationToken cancellationToken)
+    {
+        using var unitOfWork = (UnitOfWork)_unitOfWorkFactory.CreateUnitOfWork();
+        var repository = (IEmailRepository)unitOfWork.ResolveRepository("EmailRepository");
+        var outboxRepository = (IOutboxRepository)unitOfWork.ResolveRepository("OutboxRepository");
+        var mailboxId = await repository.EnsureMailboxAsync(
+            mailboxAddress,
+            unitOfWork.Connection,
+            unitOfWork.Transaction,
+            cancellationToken);
+
+        // One INSERT per message. Replace with a single multi-row INSERT when a check can contain a large batch.
+        foreach (var message in messages)
+        {
+            message.MailboxId = mailboxId;
+            var inserted = await repository.InsertAsync(
+                message,
+                unitOfWork.Connection,
+                unitOfWork.Transaction,
+                cancellationToken);
+            if (inserted)
+            {
+                await outboxRepository.InsertAsync(
+                    new OutboxMessage
+                    {
+                        Id = Guid.NewGuid(),
+                        EmailMessageId = message.Id,
+                        CreatedAt = DateTimeOffset.UtcNow
+                    },
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction,
+                    cancellationToken);
+            }
+        }
+
+        unitOfWork.Commit();
     }
 
     private static async Task<IReadOnlyList<EmailMessage>> FetchNewMessagesAsync(
@@ -106,6 +152,7 @@ public sealed class MailboxPoller : BackgroundService
                 cancellationToken);
 
             var messages = new List<EmailMessage>();
+            // One GetMessageAsync per message. Download the bodies in the FetchAsync above when a check can contain a large batch.
             foreach (var summary in summaries.OrderBy(summary => summary.InternalDate))
             {
                 if (summary.InternalDate is not DateTimeOffset receivedAt || receivedAt <= deliveredAfter)

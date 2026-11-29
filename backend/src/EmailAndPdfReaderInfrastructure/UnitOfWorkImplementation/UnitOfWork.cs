@@ -2,7 +2,7 @@ namespace EmailAndPdfReaderInfrastructure.UnitOfWorkImplementation;
 
 using EmailAndPdfReaderInfrastructure.DbContext;
 using EmailAndPdfReaderApplication.Abstractions.IUnitOfWork;
-using EmailAndPdfReaderApplication.Abstractions.IRepository;
+using EmailAndPdfReaderApplication.Abstractions.Repositories;
 using EmailAndPdfReaderInfrastructure.Repository;
 using System.Data;
 
@@ -10,7 +10,12 @@ public class UnitOfWork : IUnitOfWork
 {
     private readonly IDbConnection _connection;
     private readonly IDbTransaction _transaction;
+    private bool _transactionDisposed;
     private bool _disposed;
+
+    public IDbConnection Connection => _connection;
+
+    public IDbTransaction Transaction => _transaction;
 
     public UnitOfWork(EmailAndPdfReaderDbContext dbContext)
     {
@@ -21,7 +26,17 @@ public class UnitOfWork : IUnitOfWork
 
     public IRepository ResolveRepository(string repositoryName)
     {
-        return new Repository();
+        if (repositoryName == "EmailRepository")
+        {
+            return new EmailRepository();
+        }
+
+        if (repositoryName == "OutboxRepository")
+        {
+            return new OutboxRepository();
+        }
+
+        throw new ArgumentException($"Unknown repository '{repositoryName}'.", nameof(repositoryName));
     }
     public void Commit()
     {
@@ -36,21 +51,28 @@ public class UnitOfWork : IUnitOfWork
         }
         finally
         {
-            _transaction.Dispose();
+            DisposeTransaction();
         }
     }
 
     public void Rollback()
     {
         _transaction.Rollback();
-        _transaction.Dispose();
+        DisposeTransaction();
     }
 
     public void Dispose()
     {
         if (_disposed) return;
-        _transaction.Dispose();
+        DisposeTransaction();
         _connection.Dispose();
         _disposed = true;
+    }
+
+    private void DisposeTransaction()
+    {
+        if (_transactionDisposed) return;
+        _transaction.Dispose();
+        _transactionDisposed = true;
     }
 }
