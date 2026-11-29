@@ -35,4 +35,12 @@ public interface IEmailRepository : IRepository
         Guid emailMessageId,
         IDbConnection connection,
         CancellationToken cancellationToken);
+
+    Task<EmailMessage?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<EmailReading?> GetEmailReadingByEmailMessageIdAsync(
+        Guid emailMessageId,
+        CancellationToken cancellationToken);
+
+    Task InsertReadingAsync(EmailReading reading, CancellationToken cancellationToken);
 }

@@ -4,9 +4,21 @@ using System.Data;
 using Dapper;
 using EmailAndPdfReaderApplication.Abstractions.Repositories;
 using EmailAndPdfReaderDomain.Models;
+using EmailAndPdfReaderInfrastructure.DbContext;
 
 public class EmailRepository : IEmailRepository
 {
+    private readonly EmailAndPdfReaderDbContext? _dbContext;
+
+    // UnitOfWork creates this and passes its own connection.
+    public EmailRepository()
+    {
+    }
+
+    public EmailRepository(EmailAndPdfReaderDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
     public async Task<Guid> EnsureMailboxAsync(
         string address,
         IDbConnection connection,
@@ -132,5 +144,74 @@ public class EmailRepository : IEmailRepository
             sql,
             new { EmailMessageId = emailMessageId },
             cancellationToken: cancellationToken));
+    }
+
+    public async Task<EmailMessage?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT "id", "mailboxId", "externalId", "subject",
+                   "fromAddress", "fromName", "receivedAt", "bodyText"
+            FROM emails."emailMessage"
+            WHERE "id" = @Id;
+            """;
+
+        using var connection = OpenConnection();
+        return await connection.QuerySingleOrDefaultAsync<EmailMessage>(new CommandDefinition(
+            sql,
+            new { Id = id },
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<EmailReading?> GetEmailReadingByEmailMessageIdAsync(
+        Guid emailMessageId,
+        CancellationToken cancellationToken)
+    {
+        using var connection = OpenConnection();
+        return await GetEmailReadingByEmailMessageIdAsync(
+            emailMessageId,
+            connection,
+            cancellationToken);
+    }
+
+    public async Task InsertReadingAsync(EmailReading reading, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            INSERT INTO emails."emailReading" (
+                "id", "emailMessageId", "summary", "modelName", "readAt"
+            ) VALUES (
+                @Id, @EmailMessageId, @Summary, @ModelName, @ReadAt
+            )
+            ON CONFLICT ("emailMessageId") DO NOTHING;
+            """;
+
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync(new CommandDefinition(
+            sql,
+            reading,
+            transaction,
+            cancellationToken: cancellationToken));
+        transaction.Commit();
+    }
+
+    private IDbConnection OpenConnection()
+    {
+        if (_dbContext is null)
+        {
+            throw new InvalidOperationException(
+                "EmailRepository was created without a database context.");
+        }
+
+        var connection = _dbContext.CreateConnection();
+        try
+        {
+            connection.Open();
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
     }
 }
