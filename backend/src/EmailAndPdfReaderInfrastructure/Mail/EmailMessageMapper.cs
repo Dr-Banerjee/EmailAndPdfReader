@@ -3,7 +3,6 @@ namespace EmailAndPdfReaderInfrastructure.Mail;
 using EmailAndPdfReaderDomain.Models;
 using MailKit;
 using MimeKit;
-using MimeKit.Text;
 
 static class EmailMessageMapper
 {
@@ -18,9 +17,9 @@ static class EmailMessageMapper
             Id = Guid.NewGuid(),
             MailboxId = Guid.Empty,
             ExternalId = MessageIdOrUid(message, uid),
-            Subject = message.Subject ?? string.Empty,
-            FromAddress = from?.Address ?? string.Empty,
-            FromName = string.IsNullOrEmpty(from?.Name) ? null : from.Name,
+            Subject = EmailContentSanitizer.SanitizeText(message.Subject),
+            FromAddress = EmailContentSanitizer.SanitizeText(from?.Address),
+            FromName = EmailContentSanitizer.SanitizeOptionalText(from?.Name),
             ReceivedAt = receivedAt,
             BodyText = PlainBody(message),
         };
@@ -40,12 +39,17 @@ static class EmailMessageMapper
     private static string PlainBody(MimeMessage message)
     {
         var text = message.TextBody;
-        if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(message.HtmlBody))
+        if (string.IsNullOrEmpty(text))
         {
-            text = new HtmlToText().Convert(message.HtmlBody);
+            text = string.IsNullOrEmpty(message.HtmlBody)
+                ? string.Empty
+                : EmailContentSanitizer.SanitizeHtml(message.HtmlBody);
+        }
+        else
+        {
+            text = EmailContentSanitizer.SanitizeText(text);
         }
 
-        text ??= string.Empty;
         if (text.Length <= MaxBodyLength)
         {
             return text;
