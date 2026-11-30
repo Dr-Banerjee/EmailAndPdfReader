@@ -42,7 +42,7 @@ flowchart LR
     API -->|MediatR Queries| PG
 ```
 
-1. **Ingestion (`MailboxPoller`)**: Connects over SSL to the configured IMAP server every 5 minutes, fetches messages received since the last polling window, extracts plain text (falling back to HTML-to-text conversion via MimeKit), and stores each message plus an outbox record in a single PostgreSQL transaction.
+1. **Ingestion (`MailboxPoller`)**: Connects over SSL to the configured IMAP server every 5 minutes, fetches messages received since the last polling window, sanitizes subject, sender, and body text before storage (HTML bodies are sanitized with HtmlSanitizer, then converted to plain text via MimeKit), and stores each message plus an outbox record in a single PostgreSQL transaction.
 2. **Reliable Event Relay (`OutboxPublisher`)**: Polls `emails."outbox"` every 5 seconds in batches of 50, publishes `EmailMessagePersisted` events to RabbitMQ with publisher confirmations, and marks each row as published.
 3. **Asynchronous Summarization (`EmailMessagePersistedConsumer` -> `EmailMessagePersistedHandler`)**: Consumes events one at a time, dispatches them through MediatR, invokes the configured local Ollama model to summarize the email in its original language, and persists the result in `emails."emailReading"`.
 4. **Query API (`EmailController`)**: Exposes read endpoints for mailboxes, stored emails, and generated summaries, backed by MediatR query handlers and OpenAPI / Swagger UI.
